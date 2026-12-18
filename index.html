@@ -14,7 +14,6 @@ section{top:0;height:64%;overflow:hidden;isolation:isolate}
 canvas{height:100%;top:0}
 #glow{filter:blur(1.1cqw);opacity:.55;mix-blend-mode:screen;pointer-events:none}
 aside{position:absolute;bottom:1.2cqw;left:2.2cqw;color:#5d6677;font-size:1.75cqw;line-height:1.6;white-space:pre}
-#handle{color:#aab4c4}
 header{top:64%;height:2.6%;display:flex;align-items:center;justify-content:space-between;padding:0 2.2cqw;background:#0e121b;color:#8c96a8;border-block:1px solid #161b26;font-size:1.75cqw}
 #state:before{content:"";display:inline-block;width:1.25cqw;aspect-ratio:1;border-radius:50%;background:#ffc45a;margin-right:1.2cqw}
 article{top:66.6%;bottom:0;background:#0b0e15;color:#c5cedb;overflow:hidden;font-size:1.95cqw;line-height:3cqw}
@@ -45,7 +44,7 @@ i+i{height:44%;--blur:.4cqw}i+i+i{height:26%;--blur:.8cqw}
 <main id="stage" aria-label="Animated ASCII Christmas tree. Space pauses or resumes. R or tap restarts.">
 <section>
 <canvas id="tree"></canvas><canvas id="glow"></canvas>
-<aside><div id="handle"></div><div id="stats"></div></aside>
+<aside><div id="stats"></div></aside>
 </section>
 <header>xmas_tree.js<span id="state"></span></header>
 <article aria-hidden="true"><div id="active"></div><div id="mask"><div id="code"></div></div><i></i><i></i><i></i></article>
@@ -53,7 +52,6 @@ i+i{height:44%;--blur:.4cqw}i+i+i{height:26%;--blur:.8cqw}
 <script id="src">
 // make it yours
 const MESSAGE = "MERRY CHRISTMAS 2026"
-const HANDLE = "thinkingods.ascii"
 let COLS = 88
 const SPIN = 0.32, DURATION = 18
 const CODE_SPEED = 3.2, RAMP = '.-~^"+*=vxo%&W#@'
@@ -394,7 +392,6 @@ function scrollSource(t) {
 
 // One clock for the tree, snow and editor
 const stage = el('stage')
-el('handle').textContent = HANDLE
 const query = new URLSearchParams(location.search)
 let paused = query.has('t')
 let time = Math.max(0,Number(query.get('t')) || 0)
