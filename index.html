@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merry Christmas 2026 · ASCII tree</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;background:#000;display:grid;place-items:center;overflow:hidden;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+#stage{width:min(100vw,100dvh * 9 / 16);aspect-ratio:9/16;container-type:size;overflow:hidden;background:#070a10;position:relative;user-select:none;touch-action:manipulation}
+section,canvas,header,article{position:absolute;width:100%;left:0}
+section{top:0;height:64%;overflow:hidden;isolation:isolate}
+canvas{height:100%;top:0}
+#glow{filter:blur(1.1cqw);opacity:.55;mix-blend-mode:screen;pointer-events:none}
+aside{position:absolute;bottom:1.2cqw;left:2.2cqw;color:#5d6677;font-size:1.75cqw;line-height:1.6;white-space:pre}
+#handle{color:#aab4c4}
+header{top:64%;height:2.6%;display:flex;align-items:center;justify-content:space-between;padding:0 2.2cqw;background:#0e121b;color:#8c96a8;border-block:1px solid #161b26;font-size:1.75cqw}
+#state:before{content:"";display:inline-block;width:1.25cqw;aspect-ratio:1;border-radius:50%;background:#ffc45a;margin-right:1.2cqw}
+article{top:66.6%;bottom:0;background:#0b0e15;color:#c5cedb;overflow:hidden;font-size:1.95cqw;line-height:3cqw}
+#mask{height:100%;mask-image:linear-gradient(transparent,#000 9%)}
+#code{white-space:pre;padding-left:5.5cqw;will-change:transform}
+#code div,#active{height:3cqw}
+#active{position:absolute;top:30%;width:100%;background:#151b28;border-block:1px solid #1d2535}
+.comment{color:#586172}.keyword{color:#ff7b72}.num{color:#f2a65a}.call{color:#79b8ff}.str{color:#a8d8a0}
+i{position:absolute;bottom:0;width:100%;height:62%;--blur:.18cqw;-webkit-backdrop-filter:blur(var(--blur));backdrop-filter:blur(var(--blur));mask-image:linear-gradient(transparent,#000)}
+i+i{height:44%;--blur:.4cqw}i+i+i{height:26%;--blur:.8cqw}
+
+#code{height:100%}
+@media (min-aspect-ratio: 1/1) {
+  #stage{width:100vw;height:100dvh;aspect-ratio:auto}
+  section{width:65%;height:100%;container-type:size}
+  aside{font-size:clamp(.65rem,1.42cqmin,1rem);bottom:1.6cqmin}
+  header,article{left:65%;width:35%;border-left:1px solid #161b26}
+  header{top:0;height:clamp(2rem,5dvh,3rem);padding:0 1.4cqw;font-size:clamp(.65rem,.92cqw,1rem)}
+  #state:before{width:.68em;margin-right:.7em}
+  article{top:clamp(2rem,5dvh,3rem);font-size:clamp(.625rem,.94cqw,1.15rem);line-height:1.65;container-type:size}
+  #code{padding-left:4cqw}
+  #code div,#active{height:1lh}
+  i+i+i{height:26%}
+}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="Animated ASCII Christmas tree. Space pauses or resumes. R or tap restarts.">
+<section>
+<canvas id="tree"></canvas><canvas id="glow"></canvas>
+<aside><div id="handle"></div><div id="stats"></div></aside>
+</section>
+<header>xmas_tree.js<span id="state"></span></header>
+<article aria-hidden="true"><div id="active"></div><div id="mask"><div id="code"></div></div><i></i><i></i><i></i></article>
+</main>
+<script id="src">
+// make it yours
+const MESSAGE = "MERRY CHRISTMAS 2026"
+const HANDLE = "thinkingods.ascii"
+let COLS = 88
+const SPIN = 0.32, DURATION = 18
+const CODE_SPEED = 3.2, RAMP = '.-~^"+*=vxo%&W#@'
+const Y0 = 0.13, Y1 = 1.0
+
+const GREEN = [0.16, 0.66, 0.22], TRUNK = [0.42, 0.27, 0.14]
+const GOLD = [1.0, 0.77, 0.30], RED = [0.93, 0.13, 0.16]
+const SILVER = [0.86, 0.9, 0.96], BLUE = [0.22, 0.36, 0.95]
+const WHITE = [1, 1, 1]
+const WARM = [[1, 0.86, 0.5], [1, 0.62, 0.3],
+              [1, 0.95, 0.8], [1, 0.45, 0.4]]
+
+const T_TREE = [0.5, 6.0], T_GARLAND = [5.6, 8.2]
+const T_BALLS = [6.6, 9.4], T_LIGHTS = [8.2, 10.4]
+const T_GIFTS = [8.8, 11.6], T_STAR = 11.6, T_MSG = 13.0
+
+const {sin, cos, floor, PI, abs, sqrt} = Math
+const TAU = 2 * PI
+const clamp = x => Math.max(0, Math.min(1, x))
+const mix = ([a,b], u) => a + (b-a)*u
+const tint = (color,k) => color.map(c => c*k)
+const polar = (a,r,y) => [sin(a)*r, y, cos(a)*r]
+const zero = [0,0,0]
+let seed = 7
+function random() {
+  seed = (Math.imul(seed,1664525) + 1013904223) >>> 0
+  return seed / 4294967296
+}
+
+// Five overlapping tiers of needles
+function envelope(y) {
+  const u = (y-Y0)/(Y1-Y0)
+  return 0.40 * (1-u)**0.92 *
+    (0.84 + 0.16*(1-u*5%1)) + 0.012
+}
+
+const points = [], snow = [], ground = []
+function add(kind, center, offset, normal, color, birth) {
+  points.push({kind, center, offset, normal,
+               color, birth, phase:random()})
+}
+
+function buildScene() {
+  // A dusting of snow on the ground
+  for (let i=0; i<340; i++) {
+    const y = 0.76 + 0.24*sqrt(random())
+    ground.push([random(), y, random()])
+  }
+  for (let i=0; i<230; i++) {
+    snow.push([random(), random(), random()])
+  }
+
+  // Striped bark
+  for (let i=0; i<1200; i++) {
+    const a = random()*TAU, y = random()*0.22
+    const bark = tint(TRUNK, 1+0.28*sin(19*a))
+    add('trunk', polar(a,0.045,y), zero,
+        polar(a,1,0), bark, 0.2+y)
+  }
+
+  // Grow from the lowest bough to the tip
+  for (let i=0; i<18000; i++) {
+    const inner = i>=13000
+    const u = 1-sqrt(random())
+    const y = Y0 + u*(Y1-Y0)
+    const a = random()*TAU
+    const r = envelope(y) * (inner ? 0.55 :
+      1 - 0.42*random()**3)
+    const color = inner ? [0.05,0.26,0.09] :
+      tint(GREEN, 0.68+0.6*random())
+    add('branch', polar(a,r,y), zero,
+        polar(a,0.92,0.39), color, mix(T_TREE,u))
+  }
+
+  // Drape a golden spiral over the branches
+  for (let i=0; i<2600; i++) {
+    const u = i/2599, a = TAU*3.6*u
+    const y = 0.96-0.77*u-0.03*abs(sin(a*2.5))
+    const r = envelope(y)+0.014
+    add('garland', polar(a,r,y), zero,
+        polar(a,1,0), GOLD, mix(T_GARLAND,u))
+  }
+
+  // Distribute ornaments by the golden angle
+  for (let i=0; i<34; i++) {
+    const a = PI*(3-sqrt(5))*i
+    const u = i/34, y = 0.18+0.74*u
+    const center = polar(a,envelope(y)+0.016,y)
+    const color = i%5===0 ? SILVER : i%3 ? RED : GOLD
+    const birth = mix(T_BALLS,random())
+    for (let j=0; j<70; j++) {
+      const h = random()*2-1
+      const n = polar(TAU*random(),sqrt(1-h*h),h)
+      add('ball',center,tint(n,0.032*(1-0.44*u)),
+          n,color,birth)
+    }
+  }
+
+  // Each bulb has its own twinkle
+  for (let i=0; i<170; i++) {
+    const a = TAU*random()
+    const y = 0.15+0.82*(1-sqrt(random()))
+    const p = polar(a,envelope(y)+0.021,y)
+    add('light',p,zero,polar(a,1,0),
+        WARM[i%4],mix(T_LIGHTS,random()))
+  }
+
+  // Wrap five presents with crossed ribbons
+  const gifts = [[RED,GOLD],[SILVER,RED],
+    [RED,WHITE],[BLUE,GOLD],[RED,GOLD]]
+  gifts.forEach(([body,ribbon],i) => {
+    const center = polar(i*TAU/5,0.45,0)
+    const birth = mix(T_GIFTS,i/4)-0.9*i/4
+    const size = 0.064+random()*0.022
+    for (let j=0; j<900; j++) {
+      const face = j%5, top = face===4
+      const u = random()*2-1, v = random()*2-1
+      const n = top ? [0,1,0] : polar(face*PI/2,1,0)
+      const offset = top ? [u,1.6,v] :
+        [n[0]+u*n[2],0.8*(1+v),n[2]-u*n[0]]
+      const band = abs(u)<0.16 || (top && abs(v)<0.16)
+      add('gift',center,tint(offset,size),n,
+          band ? ribbon : body,birth)
+    }
+  })
+}
+
+function pop(x) {
+  const u = clamp(x)-1
+  return 1+2.70158*u**3+1.70158*u**2
+}
+function bounce(x) {
+  let u = clamp(x)
+  if (u<1/2.75) return 7.5625*u*u
+  if (u<2/2.75) return 7.5625*(u-1.5/2.75)**2+0.75
+  if (u<2.5/2.75) return 7.5625*(u-2.25/2.75)**2+0.9375
+  return 7.5625*(u-2.625/2.75)**2+0.984375
+}
+
+const el = id => document.getElementById(id)
+const canvas = el('tree'), glow = el('glow')
+const ctx = canvas.getContext('2d')
+const bloom = glow.getContext('2d')
+let W,H,CW,CH,sceneHeight,base,rows,depth,cells,ink
+function resize() {
+  const ratio = Math.min(devicePixelRatio,2)
+  const box = canvas.getBoundingClientRect()
+  W = canvas.width = Math.round(box.width*ratio)
+  H = canvas.height = Math.round(box.height*ratio)
+  glow.width = Math.round(W/4)
+  glow.height = Math.round(H/4)
+  // Keep the character density and silhouette stable on wide displays.
+  sceneHeight = Math.min(H,W*1.14)
+  base = (H-sceneHeight)*0.5 + sceneHeight*0.82
+  COLS = 2*Math.round(44*W*1.14/sceneHeight)
+  CW = W/COLS
+  CH = CW*1.5
+  rows = Math.ceil(H/CH)
+  depth = new Float64Array(rows*COLS)
+  cells = new Array(depth.length)
+  ink = new Array(depth.length)
+  ctx.font = CW*1.6+'px '+getComputedStyle(document.body).fontFamily
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+}
+function rgb([r,g,b],k=1) {
+  return 'rgb('+Math.round(255*r*k)+','+
+    Math.round(255*g*k)+','+Math.round(255*b*k)+')'
+}
+function put(x,y,char,color) {
+  x = floor(x)
+  y = floor(y)
+  if (x<0 || x>=COLS || y<0 || y>=rows) return
+  const i = y*COLS+x
+  cells[i] = char
+  ink[i] = color
+}
+
+function winter(t) {
+  for (const [x,y,p] of ground) {
+    put(x*COLS,(base+(y-0.82)*sceneHeight)/CH,p<0.7 ? '.' : '-',
+        rgb([0.24,0.31,0.42],clamp(t/1.2)*(0.4+p)))
+  }
+  for (const [x,y,p] of snow) {
+    const drift = 1.6*sin(t*0.68+p*TAU)
+    put((x*COLS+drift+COLS)%COLS,
+        (y*rows+t*(1.3+3*p))%rows,
+        p>0.86 ? '+' : '.',rgb(SILVER,0.18+p*0.5))
+  }
+}
+
+const ct = cos(0.14), st = sin(0.14)
+function project(t) {
+  const s = sin(t*SPIN), c = cos(t*SPIN)
+  let lights = 0
+  depth.fill(-Infinity)
+  for (const p of points) {
+    const age = t-p.birth
+    if (age<0) continue
+    const light = p.kind==='light'
+    if (light) lights++
+    const k = p.kind==='ball' ? pop(age/0.45) : 1
+    const x = p.center[0]+k*p.offset[0]
+    let y = p.center[1]+k*p.offset[1]
+    const z = p.center[2]+k*p.offset[2]
+    if (p.kind==='gift') y += 0.8*(1-bounce(age/0.9))
+
+    // Orbit, tilt, then project onto the letter grid
+    const rz = z*c-x*s
+    const d = rz*ct+y*st
+    const zoom = sceneHeight*0.68/(1-d*0.22)
+    const col = floor((W*0.5+(x*c+z*s)*zoom)/CW)
+    const row = floor((base-(y*ct-rz*st)*zoom)/CH)
+    if (col<0 || col>=COLS || row<0 || row>=rows) continue
+    const i = row*COLS+col
+    if (!light && depth[i]>=d) continue
+    depth[i] = light ? Infinity : d
+
+    const [a,b,f] = p.normal
+    const nx = a*c+f*s, nz = f*c-a*s
+    const lum = clamp(0.34+0.5*(-0.45*nx+0.55*b+0.7*nz)
+                      +0.3*(p.phase-0.5))
+    let char = RAMP[floor(lum*(RAMP.length-1))]
+    let color = p.color, power = 0.42+0.58*lum
+    if (p.kind==='branch' && age<0.3) {
+      char = '#'
+      color = WHITE
+      power = 1
+    } else if (p.kind==='garland') {
+      power = 0.91+0.2*sin(5*t+p.phase*TAU)
+      char = power>1 ? '@' : '*'
+    } else if (light) {
+      const wave = sin(t*3.4+p.phase*TAU)
+      char = wave>0.5 ? '@' : wave< -0.5 ? 'o' : '*'
+      power = 0.98+0.36*wave
+    }
+    cells[i] = char
+    ink[i] = rgb(color,power)
+  }
+  return lights
+}
+
+// Rasterize a five-point star in screen space
+function star(t) {
+  const age = t-T_STAR
+  if (age<=0) return
+  const radius = 2.8*pop(age/0.5)
+  const x = COLS/2, y = floor((base-sceneHeight*0.733)/CH)
+  const gold = GOLD.map(v => 1+(v-1)*clamp(age/1.2))
+  for (let j=0; j<8; j++) {
+    const a = j*PI/4
+    if (cos(a)<-0.5) continue
+    const pulse = 0.5+0.5*sin(t*3+j)
+    for (let r=4; r<=4+2*pulse; r++) {
+      put(x+Math.round(1.5*r*sin(a)),y-Math.round(r*cos(a)),
+          '|/-\\'[j%4],rgb(gold,clamp(age*2)*(0.45+0.5*pulse)))
+    }
+  }
+  for (let v=-4; v<=4; v++) {
+    for (let u=-6; u<=6; u++) {
+      const dx = u/1.5
+      const angle = abs(Math.atan2(dx,-v))
+      const q = abs((angle+PI/5)%(TAU/5)-PI/5)
+      const edge = radius*0.46*sin(PI/5) /
+        (sin(q)+0.46*sin(PI/5-q))
+      const tip = (v===-1 && abs(u)===4)
+      if (Math.hypot(dx,v)<=edge+0.12 || (radius>2.6 && tip))
+        put(x+u,y+v,u||v ? '#' : '@',rgb(gold))
+    }
+  }
+}
+
+function greeting(t) {
+  const palette = [RED,GOLD,[0.28,1,0.43]]
+  const start = floor(COLS/2)-MESSAGE.length+1
+  const n = Math.min(MESSAGE.length,floor((t-T_MSG)*16))
+  if (n>0) cells.fill(null, floor(H*0.9/CH)*COLS+start-1, floor(H*0.9/CH)*COLS+start+2*n)
+  for (let j=0; j<n; j++) {
+    if (MESSAGE[j]===' ') continue
+    put(start+j*2,H*0.9/CH,MESSAGE[j],
+        rgb(palette[j%3],1+0.12*sin(t*3+j)))
+  }
+}
+
+function paint(t) {
+  cells.fill(null)
+  winter(t)
+  const lights = project(t)
+  star(t)
+  greeting(t)
+  ctx.clearRect(0,0,W,H)
+  let letters = 0
+  for (let i=0; i<cells.length; i++) {
+    if (!cells[i]) continue
+    letters++
+    ctx.fillStyle = ink[i]
+    ctx.fillText(cells[i],(i%COLS+0.5)*CW,(floor(i/COLS)+0.5)*CH)
+  }
+  bloom.clearRect(0,0,glow.width,glow.height)
+  bloom.drawImage(canvas,0,0,glow.width,glow.height)
+  const angle = (t*SPIN*360/TAU%360).toFixed(2)
+  el('stats').textContent = 'rotation '+angle+'°   lights '+lights+
+    '\nletters '+letters.toLocaleString('en-US')
+  scrollSource(t)
+}
+
+// The editor displays this very script
+const lines = el('src').textContent.split('\n')
+const first = lines.findIndex(line => line.startsWith('function buildScene'))
+const code = el('code')
+const token = /(\/\/.*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+(?:\.\d+)?\b)|(\b(?:const|let|function|return|if|else|for|of|new|continue|true|false|null)\b)|(\b\w+(?=\())/g
+const classes = ['comment','str','num','keyword','call']
+for (const line of lines) {
+  const div = document.createElement('div')
+  let pos = 0
+  for (const match of line.matchAll(token)) {
+    div.append(line.slice(pos,match.index))
+    const span = document.createElement('span')
+    span.className = classes[match.slice(1).findIndex(Boolean)]
+    span.textContent = match[0]
+    div.append(span)
+    pos = match.index+match[0].length
+  }
+  div.append(line.slice(pos))
+  code.append(div)
+}
+// Surround the active copy so the wrap is invisible at both edges.
+const sourceRows = [...code.children]
+for (let copy=0; copy<2; copy++) {
+  for (const row of sourceRows) code.append(row.cloneNode(true))
+}
+let rowHeight
+function scrollSource(t) {
+  const line = lines.length + (first+t*CODE_SPEED)%lines.length
+  rowHeight ??= code.firstElementChild.getBoundingClientRect().height
+  code.style.transform = 'translateY(calc(30% - '+line*rowHeight+'px))'
+}
+
+// One clock for the tree, snow and editor
+const stage = el('stage')
+el('handle').textContent = HANDLE
+const query = new URLSearchParams(location.search)
+let paused = query.has('t')
+let time = Math.max(0,Number(query.get('t')) || 0)
+if (!Number.isFinite(time)) time = 0
+let last = performance.now(), sample = last, frames = 0, fps = 60
+function statusText() {
+  el('state').textContent = paused ? 'paused' : 'running · '+fps
+}
+function frame(now) {
+  if (!paused) {
+    time += Math.max(0,now-last)/1000
+    frames++
+    if (now-sample>=500) {
+      fps = Math.round(frames*1000/(now-sample))
+      frames = 0
+      sample = now
+      statusText()
+    }
+    paint(time)
+  }
+  last = now
+  requestAnimationFrame(frame)
+}
+function playback(restart) {
+  if (restart) time = 0
+  paused = restart ? false : !paused
+  sample = last = performance.now()
+  frames = 0
+  statusText()
+  paint(time)
+}
+stage.addEventListener('click',() => playback(true))
+window.addEventListener('keydown',e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code==='Space' || e.code==='KeyR') {
+    e.preventDefault()
+    playback(e.code==='KeyR')
+  }
+})
+window.addEventListener('resize',() => {
+  rowHeight = undefined
+  resize()
+  paint(time)
+})
+buildScene()
+resize()
+statusText()
+paint(time)
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>
