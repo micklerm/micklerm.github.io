@@ -1,0 +1,20 @@
+---
+import Site from '../../layouts/Site.astro'
+import {posts} from '../../content'
+import Threshold from '../../components/Threshold.astro'
+export function getStaticPaths(){return posts.map(post=>({params:{slug:post.slug},props:post}))}
+const {title,topic,Content}=Astro.props
+---
+<Site active="Research" title={title}>
+<article>
+<a class="link" href="/research/">← Research</a>
+<p class="meta">{topic}</p>
+<h1>{title}</h1>
+<Content components={{Threshold}}/>
+</article></Site>
+<style>
+article{max-width:660px;margin:50px auto;font-size:1.06em;line-height:1.7}
+article h1{font-size:clamp(35px,5vw,48px);margin-bottom:28px}
+article :global(h2){margin:1.5em 0 .6em}
+article :global(a){text-decoration:underline;text-underline-offset:4px}
+</style>

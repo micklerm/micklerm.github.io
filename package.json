@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "astro": "^7.5.2"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  }
+}

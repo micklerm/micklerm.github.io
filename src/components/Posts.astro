@@ -1,0 +1,32 @@
+---
+import {posts} from '../content'
+const {filter=false}=Astro.props
+---
+{filter && <div class="filters">{['All',...new Set(posts.filter(post=>post.topic!=="Visualization").map(p=>p.topic))].map(topic=><button aria-pressed={topic==='All'}>{topic}</button>)}</div>}
+<div class="posts">
+{posts.filter(post=>post.topic!=="Visualization").map(post=><div class="entry" data-topic={post.topic}>
+<span class="meta">{post.topic}</span>
+<div><h3><a href={'/research/'+post.slug+'/'}>{post.title}</a></h3>
+<p>{post.summary}</p></div><span class="arrow" aria-hidden="true">↗</span>
+</div>)}
+</div>
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+button[aria-pressed=true]{background:#e2eee7;border-radius:4px}
+.posts{margin-top:18px}
+.entry{display:grid;grid-template-columns:19% 1fr auto;gap:12px;position:relative;border-top:1px solid var(--line);padding:24px 0}
+.entry[hidden]{display:none}
+.meta{padding-top:6px;color:var(--accent)}
+a{color:inherit}a:after{content:'';position:absolute;inset:0}
+.entry:hover h3,.arrow{color:var(--accent)}
+p{font-size:17px;color:var(--muted);margin:6px 0 0}
+@media(max-width:680px){.entry{grid-template-columns:1fr;gap:6px}.arrow{display:none}}
+</style>
+<script>
+const filters=document.querySelectorAll('.filters button')
+for(const button of filters) button.addEventListener('click',()=>{
+  for(const b of filters)b.setAttribute('aria-pressed',String(b===button))
+  for(const item of document.querySelectorAll<HTMLElement>('.entry'))
+    item.hidden=button.textContent!=='All' && item.dataset.topic!==button.textContent
+})
+</script>

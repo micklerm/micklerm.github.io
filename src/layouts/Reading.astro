@@ -1,0 +1,20 @@
+---
+const { title } = Astro.props.frontmatter;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>{title} — Matthias Mickler</title>
+</head>
+<body>
+  <nav><a href="/">micklerm.github.io</a> · <a href="/research/">Research</a> · </nav>
+  <main><h1>{title}</h1><slot /></main>
+</body>
+</html>
+<style>
+  body { max-width:65ch; margin:3rem auto; padding:0 1rem; font:1.2rem/1.65 Georgia; color:#242521; background:#faf9f5 }
+  nav { font:1rem system-ui }
+  a { color:#246252 }
+</style>

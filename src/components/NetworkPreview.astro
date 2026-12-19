@@ -1,0 +1,18 @@
+<div class="preview">
+  <a href="/playground/network/" aria-label="Explore the interactive ASCII neural network">
+    <canvas id="network" data-preview aria-hidden="true"></canvas>
+    <div class="caption"><span>ASCII neural network ↗</span></div>
+  </a>
+  <button id="play">Pause</button>
+</div>
+<script>import '../network'</script>
+<style>
+.preview{position:relative;background:#0d151f;overflow:hidden;border-radius:18px 18px 0 0;color:#a8bec6;font:13px var(--mono)}
+a{display:block;color:inherit}
+canvas{display:block;width:100%;height:clamp(245px,27vw,318px)}
+.caption{padding:10px 24px 18px}
+button{color:#dae9e4;position:absolute;right:14px;bottom:10px;font:inherit;padding:8px 12px}
+a:hover{color:#80ead2}
+a:focus-visible{outline-offset:-4px}
+@media(max-width:740px){.preview{border-radius:0;font-size:12px}.caption{padding-left:16px}}
+</style>

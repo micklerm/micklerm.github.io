@@ -1,0 +1,86 @@
+---
+const layers=['Input','Pairs','ReLU','Output']
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ASCII neural network · Playground</title>
+</head>
+<body>
+<main>
+<header><a href="/playground/">← Playground</a><span>06 / 09 / 07 / 07</span></header>
+<h1>ASCII neural network</h1>
+<p>Toggle the six circles on the left. Watch the network count how many are on.</p>
+<section aria-label="Forward propagation">
+<div class="headings">{layers.map(layer=><span>{layer}</span>)}</div>
+<div id="graph">
+<canvas id="network" aria-hidden="true"></canvas>
+{[6,9,7,7].map((size,l)=>
+<div class="layer" style={'left:'+(9+l*82/3)+'%'}>
+{Array.from({length:size},(_,i)=><div class="node" style={'top:'+(50+(i-(size-1)/2)*10.8)+'%'}>
+{l===0?<button aria-label={'Input '+(i+1)}></button>:<span></span>}
+{l===3 && <small>{i}</small>}
+</div>)}
+</div>)}
+</div>
+<div class="legend"><span>+ Excitatory</span><span>− Inhibitory</span><span id="phase"></span></div>
+</section>
+<div class="tools">
+<div class="buttons">
+<button id="play">Pause</button><button id="step">Step →</button><button id="mix">Shuffle</button>
+</div>
+<output aria-live="polite">Count <b>…</b></output>
+</div>
+<details><summary>How does it count?</summary>
+<p>This network uses hand-picked weights. Each of the nine neurons in the first hidden layer adds a different pair of inputs. Each input appears three times, so dividing the sum of those nine values by three gives the number of active inputs, <em>n</em>.</p>
+<p>The next layer uses ReLU, which replaces negative numbers with zero. Its seven values are <code>max(0, n + 1 − i)</code> for indices 0 to 6. Each output combines three consecutive values with weights <code>+1, −2, +1</code>, treating missing values as zero. Only the output at index <em>n</em> lights up.</p>
+</details>
+</main>
+<script>import '../../network'</script>
+</body></html>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e15;color:#e5ebe8;font:15px/1.6 system-ui,sans-serif}
+main{width:min(94%,1280px);margin:auto;padding-bottom:48px}
+header,.tools,.legend,.headings,.buttons{display:flex;align-items:center;justify-content:space-between}
+header,.legend,.headings,button,output,small,.node span{font:14px ui-monospace,Menlo,monospace}
+header{padding:24px 0;border-bottom:1px solid #25313d;color:#8da0af}
+a,summary,b{color:#77e1c4;text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font:normal clamp(31px,5vw,51px) Georgia,serif;letter-spacing:-.03em;margin:18px 0 6px}
+p{color:#abbac7;margin:0 0 24px;max-width:680px}
+section{background:#0d151f;border:1px solid #233342;border-radius:12px;padding:20px 0 14px}
+.headings{margin:0 9%;position:relative;height:20px;color:#99acbb}
+.headings span{position:absolute;transform:translateX(-50%)}
+.headings span:nth-child(2){left:33.333%}.headings span:nth-child(3){left:66.666%}.headings span:last-child{left:100%}
+#graph{height:clamp(350px,57vh,730px);position:relative}
+canvas,.layer{position:absolute;height:100%;top:0}
+canvas{width:100%;left:0}
+.node{position:absolute;transform:translate(-50%,-50%)}
+button,.node span{color:#c1d1dd;background:#111e2a;padding:10px 15px;border:1px solid #344454;border-radius:6px;cursor:pointer}
+.node button,.node span{display:block;width:clamp(38px,5vw,58px);height:clamp(38px,5vw,58px);border:0;background:none;padding:0;border-radius:50%}
+.node span{cursor:default}
+.node button:hover,.node button:focus-visible{outline:1px solid #60edce}
+#play{color:#92ffe0;border-color:#398c76;background:#13382f}
+button:hover,#play:hover{border-color:#9cffe7}
+small{position:absolute;color:#9eb0bd;top:50%;left:105%;transform:translateY(-50%)}
+.on small{color:#86ffe1}
+.legend{color:#78e1be;justify-content:start;padding:0 3%;gap:20px;font-size:12px}
+.legend span:nth-child(2){color:#ffa36e}
+#phase{margin-left:auto;color:#a8b5c5}
+.tools{margin:18px 0 32px}
+.buttons{gap:8px}
+b{font-size:20px}
+details{border-top:1px solid #25313d;padding-top:20px}
+summary{cursor:pointer;margin-bottom:16px}
+@media(max-width:600px){
+header,.headings,button,output{font-size:12px}
+.legend{font-size:10px;gap:9px}
+button{padding:9px}
+.node button,.node span{padding:8px 4px}
+small{font-size:10px;left:96%}
+h1{margin-top:22px}
+}
+</style>

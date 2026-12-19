@@ -1,0 +1,16 @@
+---
+title: "How many false alarms can a monitor afford?"
+topic: AI safety
+summary: "Move a threshold and see which cases a reviewer would need to inspect."
+---
+A monitor scores each action between zero and one. A reviewer checks every action above a cutoff. Lower the cutoff and you catch more problems. You also ask the reviewer to read more ordinary actions.
+
+## Try a small example
+
+These twelve actions are synthetic. Three deserve review. The bars show their scores, and the asterisks mark those three cases. Move the cutoff to see which actions get flagged.
+
+<Threshold />
+
+At a cutoff of 0.70, two of the three cases reach the reviewer. To catch the third, you have to go as low as 0.38. How much more review work does that create?
+
+The answer depends on the ordinary actions near that boundary. In a real evaluation, I'd want to see the number of cases sent to review per thousand actions alongside the fraction of problems caught.
