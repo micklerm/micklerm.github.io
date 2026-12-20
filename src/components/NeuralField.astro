@@ -1,0 +1,141 @@
+<div class="field">
+  <canvas aria-hidden="true"></canvas>
+  <button type="button" aria-label="Pause animation">Ⅱ</button>
+</div>
+<style>
+.field{position:relative;background:radial-gradient(ellipse at 42% 60%,#0a2834,#07131f 70%);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:285px;filter:hue-rotate(49deg) saturate(.82)}
+button{position:absolute;bottom:10px;right:12px;width:34px;height:34px;background:#07131fbc;border:1px solid #ffffff36;border-radius:50%;color:#e0f7ff;font:13px var(--mono)}
+button:hover{background:#234151;text-decoration:none}
+@media(max-width:700px){canvas{height:160px}button{bottom:6px;right:6px}}
+</style>
+<script>
+const canvas=document.querySelector<HTMLCanvasElement>('.field canvas')!
+const toggle=document.querySelector<HTMLButtonElement>('.field button')!
+const ctx=canvas.getContext('2d')!
+const {sin,cos,PI,exp,min,max,pow}=Math
+const tau=2*PI
+const frac=(x:number)=>x-Math.floor(x)
+const rand=(i:number)=>frac(sin(i*47.23+19.123)*42672.1)
+const colors=['#63deff','#73f8de','#6be8ce','#b2b1ff','#bbacff','#ffd792','#ffb96e']
+let w=0,h=0,t=2.3,last=0,frame=0,visible=true
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let paused=reduced.matches
+const sizes=[5,8,11,7,10,7,4]
+const layers=sizes.map((n,l)=>Array.from({length:n},(_,i)=>({
+  u:i/(n-1),seed:rand(l*17+i),x:0,y:0,power:0
+})))
+const links=layers.slice(1).flatMap((layer,l)=>layer.flatMap((b,i)=>
+  layers[l].flatMap((a,j)=>{
+    const seed=rand(l*200+i*13+j)
+    if(Math.abs(a.u-b.u)>.21 && seed<.71)return []
+    return [{a,b,seed,l}]
+  })
+))
+function draw(){
+  if(!w)return
+  ctx.clearRect(0,0,w,h)
+  const small=w<600
+  const gap=w*.86/6
+  const r=min(gap*.165,h*.027)
+  const font=(size:number)=>size+'px Menlo,monospace'
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.font=font(9)
+  ctx.fillStyle='#618798'
+  ctx.globalAlpha=.23
+  for(let x=w/2%26;x<w;x+=26)
+    for(let y=h/2%26;y<h;y+=26)ctx.fillText('·',x,y)
+  // Two overlapping waves travel along shifting branches.
+  layers.forEach((layer,l)=>{
+    const span=[.46,.68,.79,.59,.77,.63,.36][l]+.055*sin(t*.68+l*1.7)
+    for(const node of layer){
+      const {seed,u}=node
+      node.x=w*.07+l*gap+gap*.07*sin(t*.63+u*5+l)
+      node.y=h*(.5+(u-.5)*span+.031*sin(t*.75+l*1.35)+.011*cos(t*1.3+seed*7))
+      const age=frac((t-l*.55)/2.65)
+      node.power=(.53+.47*sin(seed*22+t*.97))*(.36+.64*exp(-age*6))
+    }
+  })
+  // Each cable is a cubic curve with horizontal tangents at the neurons.
+  ctx.lineWidth=small?.55:.75
+  ctx.font=font(small?7:10)
+  for(const {a,b,l,seed} of links){
+    const dx=b.x-a.x,dy=b.y-a.y
+    const weight=.5+.5*sin(t*.89+seed*29+l)
+    const color=colors[l]
+    ctx.strokeStyle=color
+    ctx.globalAlpha=.055+.21*weight
+    ctx.beginPath()
+    ctx.moveTo(a.x,a.y)
+    ctx.bezierCurveTo(a.x+.44*dx,a.y,b.x-.44*dx,b.y,b.x,b.y)
+    ctx.stroke()
+    const pos=frac((t-l*.55-seed*.32)/2.65)*2.65/.55
+    if(pos>1.45 || weight<.28)continue
+    for(let k=9;k>=0;k--){
+      const u=pos-k*.038
+      if(u<0 || u>1)continue
+      const x=a.x+dx*u*(1.32-.96*u+.64*u*u)
+      const y=a.y+dy*u*u*(3-2*u)
+      ctx.globalAlpha=weight*(1-k/10)
+      ctx.fillStyle=k===0?'#ffffff':color
+      ctx.fillText(k===0?'*':k<3?'+':'.',x,y)
+      if(!k)b.power=max(b.power,weight*pow(u,5))
+    }
+  }
+  ctx.globalAlpha=1
+  layers.forEach((layer,l)=>layer.forEach(({x,y,power:p,seed})=>{
+    const color=colors[l]
+    const radius=r*(.79+.29*seed+.24*p)
+    const glow=ctx.createRadialGradient(x,y,0,x,y,radius*(2.5+2*p))
+    glow.addColorStop(0,color+'c0')
+    glow.addColorStop(.35,color+'44')
+    glow.addColorStop(1,color+'00')
+    ctx.fillStyle=glow
+    ctx.globalAlpha=.16+p*.84
+    ctx.fillRect(x-5*radius,y-5*radius,10*radius,10*radius)
+    ctx.globalAlpha=1
+    ctx.fillStyle='#091c2a'
+    ctx.beginPath()
+    ctx.arc(x,y,radius,0,tau)
+    ctx.fill()
+    ctx.fillStyle=color
+    ctx.globalAlpha=.54+.46*p
+    const count=small?8:12
+    ctx.font=font(small?6:8)
+    for(let i=0;i<count;i++){
+      const a=i*tau/count+t*.27+seed*6
+      ctx.fillText(i%3?'·':'+',x+cos(a)*radius,y+sin(a)*radius)
+    }
+    ctx.font=font(radius*1.33)
+    ctx.fillStyle=p>.7?'white':color
+    ctx.fillText(p>.68?'@':p>.4?'#':p>.2?'*':'·',x,y)
+    ctx.globalAlpha=1
+  }))
+}
+function animate(now:number){
+  t+=min(60,now-last)/1000
+  last=now
+  draw()
+  frame=requestAnimationFrame(animate)
+}
+function sync(){
+  cancelAnimationFrame(frame)
+  toggle.textContent=paused?'▶':'Ⅱ'
+  toggle.setAttribute('aria-label',paused?'Play animation':'Pause animation')
+  last=performance.now()
+  if(!paused && visible && !document.hidden)frame=requestAnimationFrame(animate)
+}
+new ResizeObserver(()=>{
+  w=canvas.clientWidth;h=canvas.clientHeight
+  const ratio=min(devicePixelRatio,2)
+  canvas.width=w*ratio;canvas.height=h*ratio
+  ctx.setTransform(ratio,0,0,ratio,0,0)
+  draw()
+}).observe(canvas)
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas)
+toggle.onclick=()=>{paused=!paused;sync()}
+reduced.onchange=()=>{paused=reduced.matches;sync()}
+document.addEventListener('visibilitychange',sync)
+sync()
+</script>

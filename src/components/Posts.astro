@@ -1,22 +1,26 @@
 ---
+import PostDate from './PostDate.astro'
 import {posts} from '../content'
 const {filter=false}=Astro.props
 ---
-{filter && <div class="filters">{['All',...new Set(posts.filter(post=>post.topic!=="Visualization").map(p=>p.topic))].map(topic=><button aria-pressed={topic==='All'}>{topic}</button>)}</div>}
+{filter && new Set(posts.map(p=>p.topic)).size > 1 && <div class="filters">{['All',...new Set(posts.filter(post=>post.topic!=="Visualization").map(p=>p.topic))].map(topic=><button aria-pressed={topic==='All'}>{topic}</button>)}</div>}
 <div class="posts">
 {posts.filter(post=>post.topic!=="Visualization").map(post=><div class="entry" data-topic={post.topic}>
-<span class="meta">{post.topic}</span>
+<div class="meta"><span>{post.topic}</span><PostDate date={post.date}/></div>
 <div><h3><a href={'/research/'+post.slug+'/'}>{post.title}</a></h3>
 <p>{post.summary}</p></div><span class="arrow" aria-hidden="true">↗</span>
 </div>)}
 </div>
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-button[aria-pressed=true]{background:#e2eee7;border-radius:4px}
+button[aria-pressed=true]{background:#efefff;border-radius:4px}
 .posts{margin-top:18px}
-.entry{display:grid;grid-template-columns:19% 1fr auto;gap:12px;position:relative;border-top:1px solid var(--line);padding:24px 0}
+.entry{display:grid;grid-template-columns:23% 1fr auto;gap:12px;position:relative;border-top:1px solid var(--line);padding:24px 0}
 .entry[hidden]{display:none}
-.meta{padding-top:6px;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;align-content:start;gap:6px 12px;padding-top:6px;color:var(--accent)}
+.meta span{text-transform:uppercase;letter-spacing:.07em}
+:global(.front) h3{font-size:clamp(24px,3vw,32px)}
+p{max-width:660px}
 a{color:inherit}a:after{content:'';position:absolute;inset:0}
 .entry:hover h3,.arrow{color:var(--accent)}
 p{font-size:17px;color:var(--muted);margin:6px 0 0}

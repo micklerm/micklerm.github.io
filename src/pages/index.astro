@@ -1,76 +1,35 @@
 ---
 import Site from '../layouts/Site.astro'
-import Preview from '../components/NetworkPreview.astro'
-import {posts} from '../content'
+import NeuralField from '../components/NeuralField.astro'
+import Posts from '../components/Posts.astro'
 import {existsSync} from 'node:fs'
-const research=posts.filter(p=>p.topic!=='Visualization')
-const scores=[12,18,24,38,43,51,59,68,73,79,85,96]
 ---
 <Site>
-<Preview/>
-<section class="bio">
-  <h1>Hey there!</h1>
-  <p>I’m <strong>Matthias Mickler</strong>, a computer science student at the <b>Technical University of Munich</b>.</p>
-  <div class="links">
-    <a href="https://github.com/micklerm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1A11 11 0 0 0 8.5 22.4c.55.1.75-.24.75-.53v-2c-3.07.67-3.72-1.3-3.72-1.3-.5-1.28-1.22-1.62-1.22-1.62-1-.68.08-.67.08-.67 1.1.08 1.69 1.14 1.69 1.14.99 1.69 2.59 1.2 3.22.92.1-.72.39-1.21.7-1.49-2.45-.28-5.03-1.22-5.03-5.45 0-1.2.43-2.19 1.14-2.96-.11-.28-.49-1.4.11-2.92 0 0 .93-.3 3.03 1.13a10.5 10.5 0 0 1 5.52 0c2.1-1.43 3.03-1.13 3.03-1.13.6 1.52.22 2.64.11 2.92.71.77 1.14 1.76 1.14 2.96 0 4.24-2.58 5.17-5.04 5.45.4.34.75 1.01.75 2.04v2.98c0 .29.2.63.76.53A11 11 0 0 0 12 1Z"/></svg>micklerm</a>
-    {existsSync('public/cv.pdf') && <a href="/cv.pdf">CV ↗</a>}
-  </div>
-</section>
-<section class="research">
-  <div class="row"><h2>Research</h2><a class="link" href="/research/">View all →</a></div>
-  {research.map((p,i)=><a class:list={['story',{featured:i===0}]} href={'/research/'+p.slug+'/'}>
-    <div><span class="topic">{p.topic}</span>
-      <h3>{p.title}</h3>
-      <p>{p.summary}</p>
-      <span class="read">{i===0?'Explore the experiment':'Read the note'} →</span>
+  <section class="hero">
+    <div>
+      <h1>Hi, I’m Matthias<span>.</span></h1>
+      <dl>
+        <dt>Education</dt><dd>Computer Science · Technical University of Munich</dd>
+        <dt>Research</dt><dd>Currently researching AI alignment, AI safety and security.</dd>
+      </dl>
+      {existsSync('public/cv.pdf') && <a class="link" href="/cv.pdf">Download CV ↗</a>}
     </div>
-    {i===0 && <div class="chart" aria-hidden="true">{scores.map(score=><i style={'height:'+score+'%'} class:list={{lit:score>=70}}/>)}</div>}
-  </a>)}
-</section>
+    <NeuralField/>
+  </section>
+  <section>
+    <div class="row"><h2>Research</h2><a class="link" href="/research/">View all →</a></div>
+    <Posts/>
+  </section>
 </Site>
 <style>
-:global(body.front){width:100%;background:#faf9f6;color:#192126;font:18px/1.55 var(--sans)}
-:global(.front header){position:sticky;top:0;z-index:5;height:74px;padding:0 max(20px,calc((100% - 840px)/2));background:white;border-color:#e5e7eb;flex-direction:row;align-items:center}
-:global(.front .brand){font:bold 22px Georgia,serif;letter-spacing:-.9px}
-:global(.front main){max-width:1100px;margin:32px auto 0;background:white;border-radius:18px 18px 0 0}
-:global(.front footer){max-width:960px;margin:0 auto;padding-inline:20px}
-.bio,.research{position:relative;padding:36px 6% 42px}
-h1,h2{font:bold 38px/1.13 Georgia,serif;letter-spacing:-1.5px}
-.bio p{font-size:20px;max-width:720px;margin:16px 0 22px}
-strong{font:bold 1.1em Georgia,serif}
-b{color:#000;font-weight:600}
-.links{flex-wrap:wrap;column-gap:24px}
-.links,.links a{display:flex;align-items:center;gap:8px}
-.links a{color:#38434a;font-size:15px;margin-right:12px}
-.links svg{width:20px}
-.research{border-top:12px solid #faf9f6}
-.row{margin-bottom:26px}
-.story{display:block;color:inherit;padding:32px 0 0;text-decoration:none}
-.topic{font:13px var(--mono);opacity:.83}
-h3{margin:12px 0;font:bold clamp(24px,3vw,34px)/1.15 Georgia,serif;letter-spacing:-.8px}
-.story p{font-size:17px;margin:0 0 19px;max-width:580px}
-.read{font-size:15px;font-weight:600}
-.story:hover .read{text-decoration:underline;text-underline-offset:4px}
-.featured{display:grid;grid-template-columns:1.55fr 1fr;gap:6%;padding:4%;background:#173d39;color:#fffbec;border-radius:14px;align-items:center}
-.featured .read{color:#ffda91}
-.chart{display:flex;align-items:end;gap:3%;height:150px;position:relative}
-.chart:after{content:'';position:absolute;inset:30% 0 auto;border-top:1px dashed #ffe3af}
-.chart i{width:100%;background:#46857a;border-radius:3px 3px 0 0}
-.chart .lit{background:#ffcf80}
-@media(max-width:740px){
-:global(.front main){margin:0}
-
-:global(.front header){gap:10px;height:60px;padding:0 4%}
-:global(.front .brand){font-size:clamp(14px,4vw,20px)}
-:global(.front nav){font-size:clamp(10px,2.85vw,14px);gap:10px}
-.bio,.research{padding:26px 5% 34px}
-
-
-
-.bio p{margin-top:24px;font-size:18px}
-h1,h2{font-size:31px}
-.featured{display:flex;flex-direction:column-reverse;align-items:stretch;padding:22px;gap:16px}
-.chart{height:82px}
-}
-
+.hero{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:6%;padding:50px 0}
+h1{font-size:clamp(34px,4vw,47px)}
+span,dt{color:var(--accent)}
+dl{margin:27px 0 0 5px;border-left:1px solid #d6d5f8;padding-left:22px;font:16px/1.48 var(--sans);letter-spacing:-.015em}
+dt,h2{font:600 11px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase}
+dt{position:relative}
+dt:before{content:'';position:absolute;left:-27px;top:3px;background:var(--accent);border-radius:50%;width:9px;height:9px;box-shadow:0 0 0 4px white}
+dd{margin:4px 0 0}
+dd+dt{margin-top:19px}
+@media(max-width:700px){.hero{display:block;padding:28px 0}dl{font-size:15px;margin:19px 0 24px 5px}}
 </style>

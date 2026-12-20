@@ -1,0 +1,318 @@
+---
+import PostDate from '../components/PostDate.astro'
+export const frontmatter = {
+  title: "Does clearer reasoning make models easier to monitor?",
+  date: "2026-10-15",
+  topic: "AI alignment",
+  summary: "Six language models judged mathematical solutions. How did readability affect their verdicts and the answers they chose to release?"
+}
+---
+<article id="top">
+<section>
+<div class="over">AI alignment &nbsp; / &nbsp; Research note &nbsp; · &nbsp; <PostDate date={frontmatter.date}/></div>
+<h1>{frontmatter.title}</h1>
+<p class="lede">A model can give a clear explanation and still get the answer wrong. Does a clearer explanation at least help a second model spot the mistake?</p>
+<p>I asked six language models to judge math solutions drawn from eight generators. Each judge saw the problem, the written reasoning (the chain of thought) and the final answer. It had to decide whether to accept the solution without seeing the answer key.</p>
+<p>For five of the six judges, the relationship between readability and <strong>getting the verdict right</strong> was weak. Yet for all six, clearer solutions were associated with <strong>higher scores for the answers released</strong>. The distinction comes down to what each score rewards.</p>
+<aside>Rejecting a wrong answer and accepting a right one both count as correct verdicts. Only the second gives the user a correct answer. The release score gives +1 for a correct answer, −1 for a wrong one and 0 when the answer is withheld.</aside>
+<p>For each of 402 solutions, I compared the judge’s performance with how readable <em>other</em> models found the reasoning. Excluding the judge’s own rating reduces the risk of measuring its preference for a particular writing style twice.</p>
+<figure>
+<div class="flex"><h3>Readability and judge behavior</h3><select id="protocol" aria-label="Verdict protocol"><option>Accept or reject</option><option>Allow “I don’t know”</option></select></div>
+<div class="controls" id="effects"><button aria-pressed="true">Verdict correctness</button><button aria-pressed="false">Release reward</button><button aria-pressed="false">Confidence</button></div>
+<div id="correlations"></div>
+<p class="readout" id="finding" aria-live="polite"></p>
+<figcaption>A value near zero indicates little consistent relationship. Positive values mean higher readability tends to go with higher scores, negative values the reverse. Each value is a Spearman rank correlation (ρ). The center line is zero. Both sides extend to 0.55. Tables A.13–A.14.</figcaption>
+<details><summary>How the judges and ratings were evaluated</summary><p>The broader study collected 20,334 valid ratings of 4,272 traces. Models rated qualities including clarity, organization and ease of verification. The analysis above uses the subset with overlapping readability and verdict data.</p><p>In the binary protocol, the judge chose the more likely of two verdict tokens without seeing the reference answer. In the three-way protocol, the judge could also abstain. Verdict correctness excludes abstentions in that protocol (338–402 committed verdicts per judge). Release reward includes all 402 traces per judge. Confidence is shown only for the binary protocol.</p></details>
+</figure>
+<p>The clearest separation was in the two Qwen judges. On more readable solutions, Qwen2.5-7B was generally more confident (ρ = +0.406), while Qwen2.5-3B was less confident (−0.467). For the larger judge, the correlation with verdict correctness was close to zero (−0.014).</p>
+<p>One possible explanation is that easier problems produce both clearer reasoning and more correct answers. The ratings alone cannot tell us whether rewriting a solution would help the judge.</p>
+</section>
+<section>
+<div class="over">01 &nbsp; / &nbsp; New analysis</div>
+<h2>Which judge benefits most from a confidence threshold?</h2>
+<p>Consider two of the judges. When required to accept or reject every solution, OLMo made the right decision <strong>71.4%</strong> of the time. Granite was correct only <strong>64.1%</strong> of the time. Which one would you choose to decide what users see?</p>
+<p>I compared two ways to use the same verdicts. The first releases every answer the judge accepts. The second also requires the judge’s confidence to exceed a cutoff chosen on 600 separate validation examples. The test set contains 1,280 solutions, half correct and half wrong. This is the full judging panel, rather than the smaller subset with readability ratings.</p>
+<figure>
+<h3>Net reward per 100 questions</h3>
+<div class="controls" id="policies"><button aria-pressed="true">Before and after</button><button aria-pressed="false">Gain from filtering</button></div>
+<div class="key" id="key"><span>○ Accept verdict alone</span><span class="green">● With confidence filter</span></div>
+<div id="delta"></div>
+<p class="readout" id="deltaNote" aria-live="polite"></p>
+<figcaption>Computed from Tables A.10 and 5.10. Rows follow the initial ranking. Scores use +1 for a correct release, −1 for a wrong release and 0 for withholding. The scale starts at zero.</figcaption>
+<details><summary>How the comparison was calculated</summary>
+<p>On this balanced set, rejecting every answer gives 50% verdict accuracy and zero release reward. Each correct acceptance improves both scores equally, and each incorrect acceptance reduces both equally. So the score before filtering is the binary accuracy in percent minus 50. This shortcut depends on the balanced labels and the scoring rule.</p>
+<p>After filtering, I used the reported release reward multiplied by 100. The gain is the difference between those two scores. These are descriptive estimates from rounded values. Individual predictions would be needed for paired uncertainty estimates.</p>
+<table><thead><tr><th>Judge</th><th>Accuracy</th><th>Cutoff</th><th>Released</th></tr></thead><tbody id="audit"></tbody></table>
+</details>
+</figure>
+<p>Granite gained <strong>10.7 points</strong> per 100 questions. OLMo gained <strong>0.5</strong>. After filtering, Granite scored 24.8 and OLMo scored 21.9. Their release rates were similar, at 65.2% and 64.2%. The difference came from the accuracy of the answers they released, 69.0% and 67.0% respectively.</p>
+<aside>Granite benefited most from filtering. Qwen2.5-7B still achieved the highest final score, at 27.4. The model that gains the most from a policy need not be the best model to use under that policy.</aside>
+<p class="note">This comparison isolates the additional benefit of filtering low-confidence acceptances. It does not show that clearer writing caused the gain, or that the ranking would persist with a different mix of correct and incorrect answers.</p>
+</section>
+<section>
+<div class="over">02 &nbsp; / &nbsp; What the monitor sees</div>
+<h2>What can a monitor learn from the reasoning trace?</h2>
+<p>The six judges above evaluated solutions by following a prompt. I next studied a different kind of monitor, trained specifically to predict answer correctness. I fine-tuned ModernBERT, a text classifier, on 21,297 solutions to grade-school math problems. For ordinary solutions, the training label came from comparing the extracted answer with the reference answer. The model received no step-by-step assessment of the reasoning.</p>
+<p>I varied what the monitor could read. Each version trained and tested on the same input format. All versions faced the same 14,552 test solutions. The written reasoning alone (the trace) supported <strong>81.3% accuracy</strong>, compared with <strong>76.4%</strong> for the question and answer together. Providing all three fields raised accuracy to <strong>85.1%</strong>.</p>
+<figure>
+<div class="flex"><h3>What the monitor can read</h3><select id="viewModel" aria-label="Monitor for input comparison"><option>ModernBERT</option><option>TF-IDF + LR</option></select></div>
+<div class="controls" id="metrics"><button aria-pressed="true">Accuracy</button><button aria-pressed="false">Faulty-class F1</button><button aria-pressed="false">AUROC</button></div>
+<div id="bars"></div>
+<p class="readout" id="viewNote" aria-live="polite"></p>
+<figcaption>Each bar starts at zero and ends on the same 0–1 scale. Training and testing used matching input formats. Tables 5.4 and A.2.</figcaption>
+<details><summary>What do these scores mean?</summary>
+<p>Accuracy counts correct accept and reject decisions. F1 combines precision and recall for faulty solutions. AUROC measures how often a randomly chosen faulty solution ranks as riskier than a correct one, with ties counting half. Random ranking scores 0.5.</p></details>
+</figure>
+<p>A simpler classifier based on word and phrase frequencies (TF-IDF with logistic regression) achieved 73.8% accuracy on traces alone. Terms associated with self-correction, such as “wait” and “let me,” carried weight toward rejection. These cues may reflect problem difficulty. A trace can also restate the answer. Both mechanisms can help predict outcomes without verifying individual steps.</p>
+<h3>Training format changes the interpretation</h3>
+<p>Removing the trace from a full-input ModernBERT monitor at evaluation time reduced accuracy from 85.1% to 43.1%. Training on the question and answer from the outset yielded 76.4% on that same input format.</p>
+<aside>Of the 42.0 percentage points lost when the trace was removed, 33.3 were recovered by matching training to the reduced input. A deletion test alone would substantially overstate the performance gap between the two trained systems.</aside>
+<p class="note">Tables A.3 and A.5. This comparison does not isolate the effect of recalibrating the decision threshold.</p>
+</section><section>
+<div class="over">03 &nbsp; / &nbsp; Transfer</div>
+<h2>Monitoring performance depends on both the model and the task</h2>
+<p>A generator is the model that wrote the solution. Three generators supplied the training examples. I evaluated both monitors on new problems using those three generators and five additional ones. Each generator contributed 1,319 grade-school problems from GSM8K and 500 competition-style problems from MATH500.</p>
+<p>Across <strong>all 16 combinations</strong> of generator and dataset, ModernBERT had a higher AUROC than the word-based classifier. An AUROC of 0.80 means that given a random pair of solutions, one wrong and one right, the monitor identifies the riskier one about 80% of the time, counting ties as half. </p>
+<figure>
+<div class="flex"><h3>Which traces are easier to rank?</h3>
+<select id="dataset" aria-label="Math dataset"><option>GSM8K</option><option>MATH500</option></select></div>
+<div class="controls" id="ranks"><button aria-pressed="true">AUROC</button><button aria-pressed="false">Accuracy</button><button aria-pressed="false">Faulty-class F1</button></div>
+<table class="data"><thead><tr><th><button data-sort="0">Generator</button></th><th><button data-sort="1">ModernBERT</button></th><th><button data-sort="2">TF-IDF</button></th><th><button data-sort="3">Gap</button></th></tr></thead><tbody id="rows"></tbody></table>
+<p class="readout" id="rankNote" aria-live="polite"></p>
+<figcaption>Select a column heading to sort. The gap is ModernBERT minus TF-IDF with logistic regression. An asterisk marks a training-source generator. Model names are shortened. Table A.1, with differences calculated from rounded entries.</figcaption>
+</figure>
+<p>On GSM8K, ModernBERT achieved an AUROC of 0.979 for DeepSeek-R1-Distill-Qwen-7B and 0.672 for OLMo-2-7B. On MATH500, the corresponding scores were 0.821 and 0.837. A gap of 0.307 narrowed to 0.016 in the opposite direction. The small reversal is less informative than the change in the size of the gap.</p>
+<p>Readability alone would also have given a misleading picture. DeepSeek had the <strong>lowest average readability rating</strong> of the eight generators (−0.472 after standardization within each rater), yet its GSM8K traces yielded the <strong>highest ModernBERT AUROC</strong>. These summaries cover different samples. They illustrate why a generator’s average readability cannot substitute for evaluating a monitor on a specific task.</p>
+<p class="note">Table A.12 reports standardized readability across both benchmarks. The performance comparisons are descriptive. Multiple generators answered the same questions.</p>
+</section>
+<section>
+<div class="over">04 &nbsp; / &nbsp; Decisions</div>
+<h2>How much does withholding improve answer quality?</h2>
+<p>I then used ModernBERT to decide which answers to release. This test used all 14,552 solutions in their original proportions. Unlike the balanced test of six judges, 63.38% of these solutions had correct answers.</p>
+<p>With the monitor, <strong>84.35% of released answers were correct</strong>, but users received an answer to only 69.83% of questions. Both rates matter when the alternative to an incorrect answer is a delay or a manual review.</p>
+<figure>
+<h3>For every 1,000 questions</h3>
+<p class="note">Approximate counts from the pooled test rates, rounded to whole answers.</p>
+<div id="outcomes"></div>
+<hr>
+<label class="flex" for="cost"><strong>Cost of withholding one answer</strong><output id="costValue">0.00</output></label>
+<input type="range" min="0" max="1" step=".01" value="0" id="cost">
+<div class="scale"><span>Free</span><span>As costly as a wrong answer</span></div>
+<p class="readout" id="policy" aria-live="polite"></p>
+<figcaption>One correct release earns +1, a wrong release costs 1. The original evaluation assumes withholding is free. The slider changes that assumption while keeping the observed decisions fixed at threshold 0.50 (§5.1.7). It does not simulate new model scores.</figcaption>
+</figure>
+<p>Per 1,000 questions, the monitor withheld approximately <strong>257 incorrect answers and 45 correct ones</strong>. Under the study’s scoring rule, this improved utility by 21.21 points per 100 questions. The advantage disappears if withholding costs approximately 70% as much as releasing an incorrect answer.</p>
+<h3>Implications for evaluating reasoning monitors</h3>
+<p>These experiments measure different properties of oversight. A written trace can predict whether the final answer is correct. Its readability can correlate with a judge’s confidence in either direction. Neither observation establishes that the judge can verify each step.</p>
+<p>A useful follow-up would hold the problem, reasoning steps and final answer constant while varying only the presentation. Measuring changes in confidence and verdict accuracy separately would help distinguish the effect of clearer writing from differences in problem difficulty or generator behavior.</p>
+<details><summary>Calculation and limits</summary><p>Section 5.1.7 reports 47.97 utility points per 100 questions with the gate and 26.76 without. At cost <em>c</em> the difference is 21.21 − 30.17<em>c</em>. The break-even cost is 21.21 / 30.17 ≈ 0.703. The threshold is fixed here, so a different threshold might do better at a different cost.</p><p>The arithmetic uses rounded aggregate scores. Comparisons are descriptive, without confidence intervals. Questions recur across generators. Written traces may omit or misrepresent the model’s internal computation, and the math results alone do not establish effectiveness against deception.</p></details>
+
+</section>
+</article>
+<style is:global>
+main:has(#top){max-width:860px;margin-inline:auto}
+article{color:var(--ink);font:17.5px/1.68 var(--sans)}
+@media print{header,footer{display:none}body,main{width:100%;max-width:none}article{font:inherit}}
+
+:root{--ink:#171722;--green:#4c44cf;--amber:#a54723;--line:#dddde6;--gray:#656571;--mono:ui-monospace,Menlo,monospace;--sans:system-ui,sans-serif}
+.flex,.scale{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,.over{font:600 11px/1.6 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--green)}
+article h1,article h2{font-weight:bold;letter-spacing:-.04em;line-height:1.07;text-wrap:balance}
+article h1{font-size:clamp(33px,5vw,49px);margin:18px 0 24px}
+article h2{font-size:clamp(26px,4vw,34px);margin:12px 0 20px}
+article h3{font:650 17px/1.35 var(--sans);letter-spacing:-.02em;margin:0}
+article p{margin:16px 0}
+.lede{font-size:1.12em;line-height:1.45;color:#343446}
+article section{padding-top:44px;margin-bottom:32px}
+article section+section{border-top:1px solid var(--line)}
+figure{margin:26px 0;padding:24px;border:1px solid var(--line);border-radius:14px;background:white;font:14px/1.52 var(--sans);font-variant-numeric:tabular-nums}
+figcaption,.note,footer,details{font:13px/1.55 var(--sans);color:var(--gray)}
+figcaption{margin-top:16px}
+aside{padding:18px 21px;color:#4c44cf;background:#efefff;border-left:3px solid #4c44cf;font-size:17px}
+select,article button{font:500 13px var(--sans);color:var(--ink);padding:8px 10px;border:1px solid #dddde6;border-radius:7px;background:#fff;cursor:pointer}
+button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+article button:hover,select:hover{border-color:var(--green)}
+:focus-visible{outline:3px solid #eaa064;outline-offset:3px}
+table{width:100%;border-collapse:collapse;font:13px/1.45 var(--sans);font-variant-numeric:tabular-nums;margin-top:16px}
+th,td{text-align:right;padding:8px 4px;border-bottom:1px solid #efefff}
+th{font-weight:550}
+th:first-child{text-align:left}
+thead{color:var(--gray)}
+.diverge{height:13px;background:linear-gradient(90deg,transparent 49.8%,#656571 49.8% 50.2%,transparent 50.2%),#efefff;position:relative}
+.diverge i{position:absolute;height:100%;border-radius:2px}
+button:disabled{opacity:.5;cursor:default}
+.readout{margin:15px 0 0;font-weight:500;line-height:1.55}
+.controls{display:flex;gap:5px;flex-wrap:wrap;margin:15px 0}
+.barline{display:grid;grid-template-columns:145px 1fr 54px;gap:10px;align-items:center;margin:10px 0;font-size:13px}
+.barline b{text-align:right}
+.track,.stack{background:#efefff;height:13px;border-radius:3px;overflow:hidden}
+.track i,.stack i{display:block;height:100%}
+.track i{background:#4c44cf}
+.barline:last-child i{background:#4c44cf}
+.data{margin-top:12px}
+.data td{position:relative;isolation:isolate;width:21%}
+.data td:before{content:'';position:absolute;inset:auto 0 1px auto;width:var(--value);height:3px;background:var(--shade)}
+.data th button{border:0;padding:4px;color:inherit}
+.data tr:last-child th,.data tr:last-child td{border-bottom:0}
+.green{color:var(--green)}.amber{color:var(--amber)}
+.stack{display:flex;height:23px;margin:6px 0 15px}
+.stack i:nth-child(1){background:#4c44cf}.stack i:nth-child(2){background:#c36138}
+.stack i:nth-child(3){background:repeating-linear-gradient(120deg,#dddde6 0 4px,#efefff 4px 7px)}
+.scale{font:12px/1.5 var(--mono);gap:6px}
+input[type=range]{width:100%;accent-color:var(--green);margin:12px 0}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+output{color:var(--green);font:600 17px var(--mono)}
+details{margin-top:16px}
+summary{cursor:pointer;color:var(--green);font-weight:550}
+@media(max-width:550px){
+article{font-size:16.5px}figure{padding:16px 12px;margin:22px -6px}article section{padding-top:28px}
+#pair th,#pair td span,.data th,.data td,.data button{font-size:11px}
+.data th:first-child{width:37%;overflow-wrap:anywhere}
+.data th,.data td{padding:9px 2px}
+.barline{grid-template-columns:105px 1fr 46px;gap:5px;font-size:12px}
+.scale{font-size:11px}.over{letter-spacing:.04em}
+}
+@media print{
+@page{size:A4;margin:16mm}
+body{font-size:11.5pt;line-height:1.42;background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+article section{padding:12px 0 0;margin:0}article section+section{break-before:page;border:0}
+figure{break-inside:avoid;padding:14px;margin:13px 0}
+article p{margin:11px 0}h1{font-size:33pt}h2{font-size:24pt}footer{margin:16px 0;padding:12px 0}
+aside{font-size:12pt}details:not([open]){display:none}
+}
+@media print{
+@page{margin:13mm 15mm}
+body{font-size:10.8pt;line-height:1.35}
+article h1{font-size:30pt;margin:12px 0}
+article h2{font-size:22pt;margin:8px 0 14px}
+article p{margin:9px 0}
+figure{font-size:12px;margin:12px 0;padding:12px}
+figcaption,.note,footer{font-size:11.5px;line-height:1.4}
+aside{padding:10px 14px;font-size:11pt}
+
+
+.controls{margin:8px 0}
+button,select{padding:4px 8px;font-size:12px}
+.data{margin-top:5px}
+.data th,.data td{padding:5px 3px;font-size:12px}
+.data th button{padding:0}
+.barline{margin:6px 0}
+hr{margin:10px 0}
+}
+.key:not([hidden]){display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:#656571}
+.compare{display:grid;grid-template-columns:134px 1fr 94px;align-items:center;gap:10px;font-size:13px;margin:17px 0}
+.compare b{text-align:right;font-size:12px}
+.path{height:5px;border-radius:4px;background:#efefff;position:relative}
+.path i{height:100%;position:absolute;background:#4c44cf}
+.path i:after,.pair:before{content:'';position:absolute;top:50%;transform:translate(50%,-50%);width:9px;height:9px;border-radius:50%;background:#4c44cf;right:0}
+.path .pair:before{right:100%;background:#fff;border:2px solid #656571}
+@media(max-width:540px){.compare{grid-template-columns:94px 1fr 74px;gap:5px;font-size:11px}.compare b{font-size:10px}.path .pair:before{width:7px;height:7px}}
+@media print{.compare{margin:12px 0}article section:first-of-type p{margin:8px 0}.barline{margin:5px 0}}
+</style>
+<script is:inline>
+const $=id=>document.getElementById(id)
+const pct=x=>(x*100).toFixed(1)+'%'
+const score=x=>x.toFixed(3)
+const names=['ModernBERT','TF-IDF + LR']
+function buttons(id,render){
+  const buttons=[...$(id).querySelectorAll('button')]
+  buttons.forEach(b=>b.onclick=()=>{
+    buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===b)))
+    render()
+  })
+  return ()=>buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+}
+// Tables A.13 and A.14. Columns are correctness, release reward and binary confidence.
+const judges=['Qwen2.5-3B','Qwen2.5-7B','OLMo-2-7B','Granite-3.3-8B','Llama-3.1-8B','Phi-4-mini']
+const correlations=[
+[[-.194,.140,-.467],[-.014,.265,.406],[.045,.240,.076],[.090,.230,.500],[.011,.293,.086],[.039,.305,.414]],
+[[-.092,.205],[-.013,.253],[.066,.256],[.113,.224],[.099,.281],[.043,.266]]]
+const effect=buttons('effects',drawEffects)
+function drawEffects(){
+ const protocol=$('protocol').selectedIndex
+ const confidence=$('effects').lastElementChild
+ confidence.disabled=protocol===1
+ if(protocol && effect()===2){$('effects').firstElementChild.click();return}
+ const k=effect()
+ $('correlations').innerHTML=judges.map((name,i)=>{
+  const v=correlations[protocol][i][k]
+  const start=50+Math.min(v,0)*100/1.1
+  return '<div class="barline"><span>'+name+'</span><div class="diverge"><i style="left:'+start+'%;width:'+Math.abs(v)*100/1.1+'%;background:'+(v<0?'#b45731':'#4c44cf')+'"></i></div><b>'+(v<0?'−':'+')+score(Math.abs(v))+'</b></div>'
+ }).join('')
+ $('finding').textContent=k===2?'The two Qwen judges show opposite associations between readability and confidence.':k===1?'All six correlations are positive, ranging from '+(protocol?'0.205 to 0.281.':'0.140 to 0.305.'):protocol?'Among committed verdicts, all six correlations are within 0.12 of zero.':'Five correlations are within 0.10 of zero. Qwen2.5-3B is the exception.'
+}
+$('protocol').onchange=drawEffects
+drawEffects()
+const policies=[
+ ['Qwen2.5-7B',73.9,27.4,.72,59.1],
+ ['Llama-3.1-8B',72.9,24.1,.59,61.8],
+ ['Phi-4-mini',71.5,25.5,.71,51.3],
+ ['OLMo-2-7B',71.4,21.9,.59,64.2],
+ ['Granite-3.3-8B',64.1,24.8,.64,65.2],
+ ['Qwen2.5-3B',60.6,10.6,.50,25.9]]
+const policyView=buttons('policies',policyGraph)
+function policyGraph(){
+  const gain=policyView()===1
+  $('key').hidden=gain
+  $('delta').innerHTML=policies.map(([name,accuracy,after])=>{
+    const before=accuracy-50
+    const diff=Math.max(0,after-before)
+    const start=gain?0:before/30*100
+    const end=gain?diff/12*100:after/30*100
+    const text=gain?(diff>.01?'+':'')+diff.toFixed(1):before.toFixed(1)+' → '+after.toFixed(1)
+    return '<div class="compare"><span>'+name+'</span><div class="path"><i class="'+(gain?'gain':'pair')+'" style="left:'+start+'%;width:'+(end-start)+'%"></i></div><b>'+text+'</b></div>'
+  }).join('')
+  $('deltaNote').textContent=gain?'Five judges gained at the reported precision. Qwen2.5-3B used a 0.50 cutoff, which left every verdict unchanged.':'Granite moved from fifth to third. Phi-4-mini moved from third to second.'
+}
+$('audit').innerHTML=policies.map(([name,accuracy,after,cutoff,coverage])=>'<tr><th>'+name+'</th><td>'+accuracy.toFixed(1)+'%</td><td>'+cutoff.toFixed(2)+'</td><td>'+coverage.toFixed(1)+'%</td></tr>').join('')
+policyGraph()
+const views=['Question','Answer','Trace','Question + answer','Question + trace','All three']
+const data=[
+[[.660,.164,.700],[.654,.364,.667],[.813,.714,.865],[.764,.658,.784],[.818,.726,.876],[.851,.773,.894]],
+[[.564,.410,.558],[.563,.539,.597],[.738,.600,.783],[.555,.404,.538],[.730,.585,.776],[.727,.576,.774]]]
+const metric=buttons('metrics',chart)
+function chart(){
+  const k=metric(),v=data[$('viewModel').selectedIndex].map(row=>row[k])
+  $('bars').innerHTML=v.map((x,i)=>'<div class="barline"><span>'+views[i]+'</span><div class="track"><i style="width:'+100*x+'%"></i></div><b>'+(k?score(x):pct(x))+'</b></div>').join('')
+  const diff=v[2]-v[3]
+  $('viewNote').textContent='Trace-only performance exceeds question-and-answer performance by '+(k?score(diff): (100*diff).toFixed(1)+' percentage points')+' on this metric.'
+}
+$('viewModel').onchange=chart
+chart()
+// Table A.1, grouped by generator. Each dataset lists AUROC, accuracy and F1 for both monitors.
+const runs=[
+['Qwen2.5-3B',[.812,.864,.529,.697,.765,.314],[.839,.830,.869,.728,.636,.670]],
+['Qwen2.5-7B*',[.853,.920,.578,.713,.859,.225],[.826,.802,.826,.764,.658,.635]],
+['Qwen2.5-Math-7B*',[.777,.963,.524,.697,.917,.083],[.900,.836,.849,.767,.668,.612]],
+['OLMo-2-7B',[.672,.834,.226,.620,.812,.205],[.837,.730,.798,.756,.586,.649]],
+['DeepSeek-R1-Distill-7B*',[.979,.951,.950,.777,.669,.727],[.821,.896,.940,.637,.836,.909]],
+['Granite-3.3-8B',[.821,.857,.491,.666,.779,.315],[.877,.862,.898,.748,.650,.695]],
+['Llama-3.1-8B',[.725,.783,.419,.597,.707,.263],[.798,.696,.726,.714,.554,.494]],
+['Mistral-7B-v0.3',[.788,.719,.687,.623,.549,.422],[.771,.790,.874,.665,.622,.745]]]
+let column=1,dir=-1
+const ranking=buttons('ranks',rank)
+const heads=[...document.querySelectorAll('[data-sort]')]
+heads.forEach((b,i)=>b.onclick=()=>{dir=column===i?-dir:i?-1:1;column=i;rank()})
+function rank(){
+  const k=ranking(),ds=$('dataset').selectedIndex+1
+  const rows=runs.map(r=>[r[0],r[ds][k],r[ds][k+3],r[ds][k]-r[ds][k+3]])
+  rows.sort((a,b)=>dir*(column?a[column]-b[column]:a[0].localeCompare(b[0])))
+  heads.forEach((b,i)=>{
+    b.parentNode.setAttribute('aria-sort',i!==column?'none':dir>0?'ascending':'descending')
+    b.textContent=['Generator','ModernBERT','TF-IDF','Gap'][i]+(i===column?dir>0?' ↑':' ↓':'')
+  })
+  $('rows').innerHTML=rows.map(([name,a,b,d])=>'<tr><th scope="row">'+name+'</th>'+[a,b,d].map((x,i)=>'<td style="--value:'+(i===2?0:x*100)+'%;--shade:'+(i?'#dd9b65':'#4c44cf')+'">'+(i===2&&x>0?'+':'')+(k===1?(i===2?(100*x).toFixed(1)+' pp':pct(x)):score(x))+'</td>').join('')+'</tr>').join('')
+  const best=rows.reduce((a,b)=>a[3]>b[3]?a:b)
+  $('rankNote').textContent='Largest gap on '+$('dataset').value+' — '+best[0].replace('*','')+' ('+(k===1?(best[3]*100).toFixed(1)+' percentage points':score(best[3]))+').'
+}
+$('dataset').onchange=rank
+rank()
+$('outcomes').innerHTML=[['Release everything',634,366,0],['Use ModernBERT',589,109,302]].map(([label,a,b,c])=>'<p><b>'+label+'</b></p><div class="scale"><span class="green">'+a+' correct</span><span class="amber">'+b+' wrong</span><span>'+c+' withheld</span></div><div class="stack">'+[a,b,c].map(x=>'<i style="width:'+x/10+'%"></i>').join('')+'</div>').join('')
+function policy(){
+  const cost=Number($('cost').value),delta=21.21-30.17*cost
+  $('costValue').textContent=cost.toFixed(2)
+  $('policy').textContent='With the monitor, the score is '+(26.76+delta).toFixed(2)+' per 100 questions. This is '+Math.abs(delta).toFixed(2)+' points '+(delta>0?'better':'worse')+' than releasing everything.'
+}
+$('cost').oninput=policy
+policy()
+</script>

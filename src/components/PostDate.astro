@@ -1,0 +1,9 @@
+---
+const {date} = Astro.props
+const published = new Date(date)
+const label = published.getUTCDate()+'. '+published.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})
+---
+<time datetime={published.toISOString().slice(0,10)}>{label}</time>
+<style>
+time{font:400 13px/1.5 var(--sans);color:var(--muted);white-space:nowrap;text-transform:none;letter-spacing:normal}
+</style>

@@ -1,0 +1,67 @@
+<button type="button" class="pet" aria-label="Play with the fox">
+  <svg aria-hidden="true" viewBox="0 0 78 48" shape-rendering="crispEdges"><g class="run"><g class="bob" fill="#ed722a">
+<g class="tail"><path d="M3 16h8v4h7v4h7v10H12v-4H7v-5H3z"/><path fill="#fff1d2" d="M3 16h8v4h3v4H7v-2H3z"/></g>
+<path fill="#9e4124" d="M19 30h6v10h-6zm15 0h6v10h-6z"/>
+<path d="M17 25h23v10H17z"/><g class="leg"><path d="M17 31h6v8h-6z"/><path fill="#292335" d="M17 37h7v4h-7z"/></g><g class="leg back"><path d="M33 31h6v8h-6z"/><path fill="#292335" d="M33 37h7v4h-7z"/></g>
+<path d="M29 9h4v4h4v3h6v-4h5v11h5v6h-5v4H35v-4h-6z"/><path fill="#fff1d2" d="M32 24h6v3h13v3h-5v3H36v-4h-4z"/><path fill="#292335" d="M29 9h4v5h-4zm16 1h3v5h-3zm5 13h5v4h-5z"/><g class="blink"><path fill="#292335" d="M41 19h4v5h-4z"/></g></g></g><g class="nap" fill="#ed722a">
+    <path d="M7 39V27h6v-5h19v5h5v-9h5v5h7v-5h4v18H40v5H7Z"/>
+    <path fill="#fff1d2" d="M27 33h11v-3h14v6H41v5H27z"/>
+    <path fill="#292335" d="M38 28h5v2h-5zm9 0h5v2h-5zm-4 5h4v3h-4z"/>
+    <text x="55" y="21" fill="#5149cf" font-size="12">zZ</text>
+  </g></svg>
+  <span aria-hidden="true">♥</span>
+</button>
+<style>
+.pet{position:relative;display:block;width:78px;height:48px;padding:0;border:0;background:none}
+.pet svg{display:block;width:100%;overflow:visible}
+.pet span{position:absolute;top:-6px;left:55%;font-size:16px;color:#dc425f;opacity:0}
+.pet g{transform-box:fill-box;transform-origin:center}
+.run{animation:run 7s ease-in-out infinite}
+.bob{animation:bob .42s infinite alternate}
+.tail{animation:tail .62s infinite alternate;transform-origin:right center!important}
+.leg{animation:leg .21s infinite alternate;transform-origin:top!important}.back{animation-delay:-.21s}
+.face{animation:tilt 5s ease-in-out infinite}
+.blink{animation:blink 4.1s infinite}
+.wave{animation:wave 3.5s infinite;transform-origin:bottom center!important}
+.look{animation:look 5s infinite}
+.wing{animation:wing 3.6s infinite;transform-origin:top center!important}
+@keyframes run{0%,100%{transform:translateX(0)}40%,50%{transform:translateX(23px)}55%{transform:translateX(23px) scaleX(-1)}90%,95%{transform:scaleX(-1)}}
+@keyframes bob{to{transform:translateY(-2px)}}
+@keyframes tail{to{transform:rotate(22deg)}}
+@keyframes leg{from{transform:rotate(26deg)}to{transform:rotate(-26deg)}}
+
+@keyframes blink{0%,43%,48%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.08)}}
+.pet:hover .run,.pet:focus-visible .run{animation-play-state:paused}
+.pet:hover .tail{animation-duration:.16s}
+.nap,.sleep .run{display:none}
+.sleep .nap{display:block;animation:breathe 2s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:translateY(-1px) scaleY(.93)}}
+.play svg{animation:hop .65s ease-out}
+.play span{animation:heart .9s ease-out}
+@keyframes hop{35%{transform:translateY(-12px) rotate(-8deg)}65%{transform:translateY(1px)}80%{transform:translateY(-4px)}}
+@keyframes heart{20%,70%{opacity:1}100%{transform:translateY(-10px);opacity:0}}
+@media(max-width:680px){.pet{width:58px;height:42px}}
+@media(prefers-reduced-motion:reduce){.pet g,.pet.play svg,.pet.play span{animation:none}.pet.play span{opacity:1}}
+</style>
+<script>
+const pet = document.querySelector<HTMLButtonElement>('.pet')!
+let idleTimer: number
+let playTimer: number
+function restartIdle(){
+  pet.classList.remove('sleep')
+  window.clearTimeout(idleTimer)
+  idleTimer = window.setTimeout(()=>pet.classList.add('sleep'), 20000)
+}
+for (const event of ['pointermove','pointerdown','keydown','scroll']){
+  window.addEventListener(event,restartIdle,{passive:true})
+}
+pet.addEventListener('click',()=>{
+  restartIdle()
+  clearTimeout(playTimer)
+  pet.classList.remove('play')
+  void pet.offsetWidth
+  pet.classList.add('play')
+  playTimer = window.setTimeout(()=>pet.classList.remove('play'),900)
+})
+restartIdle()
+</script>

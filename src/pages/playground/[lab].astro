@@ -1,0 +1,70 @@
+---
+import Site from '../../layouts/Site.astro'
+export function getStaticPaths(){
+ return [
+ ['activation-patching','Activation patching','Where does a model move information about a landmark before it predicts the city?'],
+ ['sparse-autoencoder','Sparse autoencoder','Can six hidden features explain a signal measured by just four neurons?'],
+ ['superposition','Superposition','What happens when a neural network has more features than dimensions?']
+ ].map(([lab,title,intro],i)=>({params:{lab},props:{title,intro,i}}))
+}
+const {title,intro,i}=Astro.props
+---
+<Site active="Playground" title={title}>
+<div class="lab" data-id={i}>
+<a class="link" href="/playground/">← Playground</a>
+<h1>{title}</h1><p>{intro}</p>
+<div class="board">
+<div id="controls"></div>
+<div id="visual"></div>
+<div id="stats" aria-live="polite"></div>
+</div>
+<h2>Try it</h2>
+{ i===0 ? <>
+<p>Click a cell to copy that position’s state from the clean run into the altered run. Compare an early landmark cell with the last cell in the bottom row. Reveal the map to see how much each single patch restores the clean city’s probability.</p>
+<h2>Inside the model</h2>
+<p>This hand-built network starts with a one-hot city signal at the landmark. Each layer mixes earlier positions into later ones with fixed weights. A softmax converts the final position into probabilities over three cities. The map shows the fraction of the probability gap recovered by each patch in isolation. Patches can overlap, so their effects needn’t add up.</p>
+</> : i===1 ? <>
+<p>Pick a mixture, then click a feature in the diagram to remove its contribution. Watch the reconstructed signal and the mean squared error. Raise the threshold to suppress weaker responses. Which useful features disappear first?</p>
+<h2>Inside the model</h2>
+<p>This toy sparse autoencoder uses six fixed, unit-length directions in four dimensions. The input is a mixture of two directions. Each feature computes the positive part of its dot product with the input minus the threshold. The decoder adds those same directions back, weighted by their activations. The directions are hand-picked and overlap, so even an absent feature can respond.</p>
+</> : <>
+<p>Watch the vectors move as the model trains. Change how often features are absent, then restart training. Compare the pattern at low and high sparsity. Hover over a vector or select its number to inspect what the model reconstructs when only that feature is present.</p>
+<h2>Inside the model</h2>
+<p>A two-dimensional bottleneck compresses random inputs. Each feature is independently zero with the selected probability and otherwise uniform between zero and one. The decoder uses the transpose of the encoder, adds a learned bias and applies ReLU. Training minimizes mean squared reconstruction error. Each arrow is one column of the encoder. Nearby directions can interfere when features appear together.</p>
+<p>The loss is a moving average over training batches. Sparser inputs contain more zeros, so lower loss across different sparsity settings alone doesn’t demonstrate better recovery.</p>
+</>}
+</div>
+</Site>
+<script>import '../../labs'</script>
+<style is:global>
+.lab{margin:32px auto;max-width:900px;font-size:16px}
+.lab h1{margin-top:20px;font-size:clamp(32px,5vw,47px)}
+.lab h2{font-size:23px;margin-top:30px}
+.lab p{color:#535468;max-width:780px}
+.board{background:#12132b;color:#ebedff;border-radius:16px;padding:24px;margin-top:26px;font:14px/1.5 var(--sans);font-variant-numeric:tabular-nums}
+.board button,.board select{font:500 13px var(--sans);color:inherit;border:1px solid #494b72;background:#242541;border-radius:7px;padding:8px 12px}
+.board button:hover,.board button[aria-pressed=true]{background:#5049a0;text-decoration:none}
+.board :focus-visible{outline:2px solid #ffc487}
+#controls,#stats,.options{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#controls{border-bottom:1px solid #343557;padding-bottom:16px}
+#stats{border-top:1px solid #343557;padding-top:16px;justify-content:space-between}
+.board label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.board input{accent-color:#b3a5ff;width:120px}
+#visual{padding:18px 0}
+.board b,.board output{color:#ffc487}
+.board svg{display:block;width:100%;height:auto}
+.board text{fill:#dedfff;font:14px var(--mono)}
+.board .flow{stroke-dasharray:4 10;animation:travel 1.6s linear infinite}
+@keyframes travel{to{stroke-dashoffset:-56}}
+.board .matrix{display:grid;grid-template-columns:38px repeat(5,1fr);gap:5px;text-align:center;align-items:center;margin:20px 0;font:13px var(--mono)}
+.matrix button{font:16px var(--mono);padding:9px 0;border-color:transparent;transition:background .3s}
+.matrix button[aria-pressed=true]{border-color:#ffc487;color:#ffc487}
+.bar{display:grid;grid-template-columns:70px 1fr 54px;gap:12px;align-items:center;margin:8px 0}
+.track{background:#303052;height:9px;border-radius:8px;overflow:hidden}
+.track i{display:block;height:100%;background:#ada2ff;transition:width .32s ease}
+.split{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:center}
+.board .options button{padding:6px 9px}
+.board .muted{color:#b6b9d5;font:12px var(--mono)}
+@media(max-width:640px){#diagram text{font-size:26px}.board{padding:14px;font-size:13px}.split{grid-template-columns:1fr}.board .matrix{font-size:10px;grid-template-columns:22px repeat(5,1fr);gap:2px}.matrix button{font-size:12px}.board select{max-width:100%}.board input{width:90px}}
+@media(prefers-reduced-motion:reduce){.board .flow{animation:none}.track i{transition:none}}
+</style>

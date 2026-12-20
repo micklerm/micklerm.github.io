@@ -1,4 +1,5 @@
 ---
+import Fox from '../components/Fox.astro'
 const {title,active='Home'}=Astro.props
 const pages={Home:'/',Research:'/research/',Playground:'/playground/'}
 ---
@@ -7,30 +8,32 @@ const pages={Home:'/',Research:'/research/',Playground:'/playground/'}
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{title ? title+' · Matthias Mickler' : 'micklerm.github.io'}</title>
-<meta name="description" content="Matthias Mickler on AI alignment, safety, cybersecurity and experiments in code."/>
+<title>{title ? title+' · Matthias Mickler' : 'Matthias · Research'}</title>
+<meta name="description" content="Computer science at TUM. Research on AI alignment, AI safety and AI x Cybersecurity."/>
 </head>
 <body class:list={{front: active==='Home'}}>
-<header><a class="brand" href="/">micklerm.github.io</a>
+<header>
+<Fox/>
 <nav>{Object.entries(pages).map(([name,url])=><a href={url} aria-current={active===name?'page':undefined}>{name}</a>)}</nav>
 </header>
 <main><slot/></main>
-<footer><a href=/>Home ↑</a><a href="https://github.com/micklerm">GitHub ↗</a></footer>
+<footer><a href="/">Home ↑</a><a href="https://github.com/micklerm">GitHub ↗</a></footer>
 </body></html>
 <style is:global>
 *{box-sizing:border-box}
-:root{--accent:#206757;--muted:#606d68;--line:#dce1dc;--paper:#fafaf7;--mono:ui-monospace,Menlo,monospace;--sans:system-ui,sans-serif}
-body{margin:auto;width:min(92%,960px);background:var(--paper);color:#202c28;font:19px/1.58 Georgia,serif}
+:root{--accent:#4c44cf;--muted:#656571;--line:#dddde6;--paper:#fff;--mono:ui-monospace,Menlo,monospace;--sans:system-ui,sans-serif}
+body{margin:auto;width:min(92%,960px);background:var(--paper);color:#171722;font:18px/1.58 var(--sans)}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline;text-underline-offset:.2em}
 header,footer,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:1.6rem}
 header,footer,nav,button,.link{font:500 14px var(--sans)}
-header{padding:27px 0;border-bottom:1px solid var(--line)}
-.brand{font:22px Georgia;color:inherit;letter-spacing:-.7px}
+body.front{width:min(91%,1080px)}
+header{padding:15px 0;border-bottom:1px solid var(--line)}
+.github{white-space:nowrap}
 nav a,footer{color:var(--muted)}
 nav a[aria-current]{color:var(--accent);text-decoration:underline;text-underline-offset:7px}
 footer{border-top:1px solid var(--line);margin-top:64px;padding:24px 0 42px}
-h1,h2,h3{font-weight:400;line-height:1.16;letter-spacing:-.035em;margin:0}
+h1,h2,h3{font-weight:650;line-height:1.16;letter-spacing:-.045em;margin:0}
 h1{font-size:clamp(38px,5vw,58px)}
 h2{font-size:31px}
 h3{font-size:25px}
@@ -42,8 +45,8 @@ button:hover{text-decoration:underline}
 :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 @media(max-width:680px){
 body{width:89%;font-size:18px}
-header{flex-direction:column;align-items:flex-start;gap:16px;padding:20px 0}
-nav{gap:24px}
+header{gap:8px;font-size:12px;padding:12px 0}
+nav{gap:14px;font-size:12px}
 .row{flex-wrap:wrap;gap:10px}
 .intro{margin:38px 0 32px}
 h2{font-size:27px}

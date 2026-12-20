@@ -1,12 +1,39 @@
 ---
 import Site from '../../layouts/Site.astro'
 import Preview from '../../components/NetworkPreview.astro'
+const labs = [
+  ['activation-patching','Activation patching','Swap hidden states to locate the signal that changes a prediction.'],
+  ['sparse-autoencoder','Sparse autoencoder','Separate overlapping features and switch them off one at a time.'],
+  ['superposition','Superposition','Train a model to fit six features into two dimensions.']
+]
 ---
 <Site title="Playground" active="Playground">
-<div class="intro"><h1>Playground</h1></div>
+<div class="intro"><h1>Playground</h1><p>Interactive experiments in mechanistic interpretability.</p></div>
+<div class="labs">
+{labs.map(([url,name,description],i)=><a href={'/playground/'+url+'/'}>
+<svg viewBox="0 0 280 164" aria-hidden="true">
+{Array.from({length:15},(_,j)=><path d={'M'+j*20+' 0v164 M0 '+j*20+'h280'} stroke="#ffffff09"/>)}
+{i===0 && Array.from({length:35},(_,j)=><text x={47+j%7*29} y={38+Math.floor(j/7)*26} fill="#b5acff" style={'animation-delay:'+j*.11+'s'}>{'░▒▓█'[Math.max(0,3-Math.abs(j%7-Math.floor(j/7)-1))]}</text>)}
+{i===1 && [0,1,2].map((l)=>Array.from({length:l===1?7:4},(_,j)=>{
+const y=82+(j-(l===1?3:1.5))*(l===1?20:32)
+return <g>{l===1 && [0,1,2,3].map(k=><path d={'M55 '+(34+k*32)+'L140 '+y+'L225 '+(34+k*32)} stroke={j===2||j===5?'#b4a1ff':'#333451'} fill="none"/>)}<circle cx={55+l*85} cy={y} r="5" fill={l!==1||j===2||j===5?'#ffc487':'#52537a'}/></g>
+}))}
+{i===2 && <g transform="translate(140 82)">{[22,43,64].map(r=><circle r={r} fill="none" stroke="#48486d"/>)}{[0,62,136,208,280].map((a,j)=><g transform={'rotate('+a+')'}><path d="M0 0V-64" stroke="#afaaff" stroke-width="2"/><circle cy="-64" r="4" fill="#ffc487"/></g>)}</g>}
+</svg>
+<h2>{name} ↗</h2><p>{description}</p></a>)}
+</div>
 <Preview/>
 <p>Toggle six inputs and watch the network count them, layer by layer.</p>
 </Site>
 <style>
-p{color:var(--muted)}
+.intro{margin:42px 0 28px}
+p{color:var(--muted);font-size:16px}
+.labs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:32px}
+a{color:inherit;text-decoration:none}
+a:hover h2{color:var(--accent)}
+h2{font-size:21px;margin:12px 0 0}
+svg{width:100%;background:#12132b;border-radius:12px;font:18px var(--mono);transition:transform .25s}
+a:hover svg{transform:translateY(-4px)}
+@media(prefers-reduced-motion:no-preference){text{animation:pulse 4s infinite}@keyframes pulse{50%{opacity:.42}}}
+@media(max-width:740px){.labs{grid-template-columns:1fr}}
 </style>
